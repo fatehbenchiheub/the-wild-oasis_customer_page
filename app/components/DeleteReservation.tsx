@@ -7,16 +7,17 @@ import SpinnerMini from './SpinnerMini';
 
 interface DeleteReservationProps {
   bookingId: number;
+  onDelete: (bookingId: number) => Promise<void>;
 }
 
-function DeleteReservation({ bookingId }: DeleteReservationProps) {
+function DeleteReservation({ bookingId, onDelete }: DeleteReservationProps) {
   // bookingId will be used when you wire up the delete action/handler
   //void bookingId;
   const [isPending, startTransition] = useTransition();
 
   function handleDelete() {
     if (confirm('Are you sure you want to delete this reservation?'))
-      startTransition(() => deleteReservation(bookingId));
+      startTransition(() => onDelete(bookingId));
   }
 
   return (

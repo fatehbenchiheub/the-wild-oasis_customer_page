@@ -24,6 +24,7 @@ export interface ReservationItem {
 
 interface ReservationCardProps {
   booking: ReservationItem;
+  onDelete: (bookingId: number) => Promise<void>;
 }
 
 export const formatDistanceFromNow = (dateStr: string): string =>
@@ -31,7 +32,7 @@ export const formatDistanceFromNow = (dateStr: string): string =>
     addSuffix: true,
   }).replace('about ', '');
 
-function ReservationCard({ booking }: ReservationCardProps) {
+function ReservationCard({ booking, onDelete }: ReservationCardProps) {
   const { id, startDate, endDate, numNights, totalPrice, numGuests, created_at, cabins } = booking;
 
   const cabinName = cabins?.name ?? 'Cabin';
@@ -96,7 +97,7 @@ function ReservationCard({ booking }: ReservationCardProps) {
             </Link>
           </>
         ) : null}
-        <DeleteReservation bookingId={id} />
+        <DeleteReservation onDelete={onDelete} bookingId={id} />
       </div>
     </div>
   );

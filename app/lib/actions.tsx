@@ -53,6 +53,7 @@ export async function updateGuest(formData: FormData) {
 }
 
 export async function deleteReservation(bookingId: number) {
+  //await new Promise((res) => setTimeout(res, 2000));
   const session = await auth();
   if (!session) throw new Error('You MUST be logged in');
 

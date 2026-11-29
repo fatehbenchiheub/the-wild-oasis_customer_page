@@ -1,30 +1,7 @@
-import ReservationCard from '@/app/components/ReservationCard';
+import ReservationList from '@/app/components/ReservationList';
 import { auth } from '@/app/lib/auth';
 import { getBookings } from '@/app/lib/data-service';
 import Link from 'next/link';
-
-export interface Cabin {
-  id: number;
-  name: string;
-  maxCapacity: number;
-  regularPrice: number;
-  discount: number;
-  image: string;
-  description?: string;
-}
-
-export interface Booking {
-  id: number;
-  created_at: string;
-  startDate: string;
-  endDate: string;
-  numNights: number;
-  numGuests: number;
-  totalPrice: number;
-  guestId: number;
-  cabinId: number;
-  status?: string;
-}
 
 /*export interface ReservationItem extends Booking {
   cabins: Pick<Cabin, 'name' | 'image'>;
@@ -47,11 +24,7 @@ export default async function Page() {
           </Link>
         </p>
       ) : (
-        <ul className="space-y-6">
-          {bookings.map((booking) => (
-            <ReservationCard booking={booking} key={booking.id} />
-          ))}
-        </ul>
+        <ReservationList bookings={bookings} />
       )}
     </div>
   );
