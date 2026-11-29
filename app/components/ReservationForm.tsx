@@ -14,11 +14,6 @@ interface Cabin {
 
 type ReservationFormProps = {
   cabin: Cabin;
-  /*user: {
-    name: string;
-    email: string;
-    image: string;
-  };*/
   user: User;
 };
 
@@ -27,12 +22,11 @@ function ReservationForm({ cabin, user }: ReservationFormProps) {
   const { maxCapacity } = cabin;
 
   return (
-    <div className="scale-[1.01]">
+    <div className="scale-[1.01] h-full flex flex-col">
       <div className="bg-primary-800 text-primary-300 px-16 py-2 flex justify-between items-center">
         <p>Logged in as</p>
         <div className="flex gap-4 items-center">
           <img
-            // Important to display google profile images
             referrerPolicy="no-referrer"
             className="h-8 rounded-full"
             src={user.image}
@@ -42,12 +36,7 @@ function ReservationForm({ cabin, user }: ReservationFormProps) {
         </div>
       </div>
 
-      {/*<p>
-        {String(range?.from)} to {String(range?.to)}
-      </p>*/}
-
-      {/* Changed px-16 to px-10 for better spacing */}
-      <form className="bg-primary-900 py-10 px-10 text-lg flex gap-5 flex-col">
+      <form className="bg-primary-900 py-10 px-10 text-lg flex gap-5 flex-col flex-1">
         <div className="space-y-2">
           <label htmlFor="numGuests">How many guests?</label>
           <select
@@ -78,7 +67,6 @@ function ReservationForm({ cabin, user }: ReservationFormProps) {
         </div>
 
         <div className="flex justify-end items-center gap-6">
-          {/* Added whitespace-nowrap to prevent text breaking */}
           <p className="text-primary-300 text-base whitespace-nowrap">Start by selecting dates</p>
 
           <button className="bg-accent-500 px-8 py-4 text-primary-800 font-semibold hover:bg-accent-600 transition-all disabled:cursor-not-allowed disabled:bg-gray-500 disabled:text-gray-300 whitespace-nowrap">

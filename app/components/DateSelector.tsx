@@ -1,10 +1,11 @@
 'use client';
 
-import { isWithinInterval } from 'date-fns';
+import { differenceInDays, isPast, isWithinInterval } from 'date-fns';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 import { useReservation } from './ReservationContext';
 import type { Cabin } from './Reservation';
+import { isSameDay } from 'date-fns/fp';
 
 interface Settings {
   id: number;
@@ -28,14 +29,17 @@ function isAlreadyBooked(range: DateRange | undefined, datesArr: Date[]) {
 
 function DateSelector({ settings, cabin, bookedDates }: DateSelectorProps) {
   const { range, setRange, resetRange } = useReservation();
+  const displayRange: DateRange | undefined = isAlreadyBooked(range, bookedDates)
+    ? undefined
+    : range;
+  const { regularPrice, discount } = cabin;
 
-  // CHANGE
-  const regularPrice = 23;
-  const discount = 23;
-  const numNights = 23;
-  const cabinPrice = 23;
+  const numNights =
+    displayRange?.from && displayRange?.to
+      ? differenceInDays(displayRange.to, displayRange.from)
+      : 0;
+  const cabinPrice = numNights * (regularPrice - discount);
 
-  // SETTINGS
   const { minBookingLength, maxBookingLength } = settings;
 
   return (
@@ -68,13 +72,16 @@ function DateSelector({ settings, cabin, bookedDates }: DateSelectorProps) {
         className="pt-10 pb-6 px-4 place-self-center [&_.rdp-months]:!flex-nowrap [&_.rdp-months]:!flex-row [&_.rdp-months]:!gap-6"
         mode="range"
         onSelect={setRange}
-        selected={range}
+        selected={displayRange}
         min={minBookingLength + 1}
         max={maxBookingLength}
         startMonth={new Date()}
         endMonth={new Date(new Date().getFullYear() + 5, 11)}
         captionLayout="dropdown"
         numberOfMonths={2}
+        disabled={(curDate) =>
+          isPast(curDate) || bookedDates.some((date) => isSameDay(date, curDate))
+        }
       />
 
       <div className="flex items-center justify-between px-8 bg-accent-500 text-primary-800 h-[72px]">
