@@ -5,6 +5,7 @@ import { auth, signIn, signOut } from './auth';
 import { revalidatePath } from 'next/cache';
 import supabase from './supabase';
 import { getBookings } from './data-service';
+import { redirect } from 'next/navigation';
 
 export async function updateGuest(formData: FormData) {
   // 1. Authenticate the user
@@ -69,6 +70,44 @@ export async function deleteReservation(bookingId: number) {
   }
 
   revalidatePath('/account/reservations');
+}
+
+export async function updateBooking(formData: FormData) {
+  // 1. Convert FormData entries into a plain JS object
+  // const rawData = Object.fromEntries(formData.entries());
+  // console.log(rawData);
+
+  const session = await auth();
+  if (!session) throw new Error('You MUST be logged in');
+
+  const guestBookings = await getBookings(Number(session?.user?.guestId));
+  const guestBookingIds = guestBookings.map((booking) => booking.id);
+
+  const bookingId = Number(formData.get('bookingId'));
+
+  if (!guestBookingIds.includes(bookingId))
+    throw new Error('You are not allowed to update this booking!');
+
+  const updateData = {
+    numGuests: Number(formData.get('numGuests')),
+    observations: formData.get('observations')?.slice(0, 1000),
+  };
+  const { error } = await supabase
+    .from('bookings')
+    .update(updateData)
+    .eq('id', bookingId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error(error);
+    throw new Error('Booking could not be updated');
+  }
+
+  revalidatePath('/account/reservations/edit/[bookingId]', 'page');
+  revalidatePath(`/account/reservations/edit/${bookingId}`, 'page');
+  revalidatePath('/account/reservations', 'page');
+  redirect('/account/reservations');
 }
 
 export async function signInAction() {

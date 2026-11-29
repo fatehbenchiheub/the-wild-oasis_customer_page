@@ -1,5 +1,8 @@
+import SubmitButton from '@/app/components/SubmitButton';
+import { updateBooking } from '@/app/lib/actions';
 import { getBooking, getCabin } from '@/app/lib/data-service';
 import { Metadata } from 'next';
+import { connection } from 'next/server';
 
 type BookingIdParams = {
   params: Promise<{
@@ -9,19 +12,18 @@ type BookingIdParams = {
 
 export async function generateMetadata({ params }: BookingIdParams): Promise<Metadata> {
   const { bookingId } = await params;
-
-  const { id } = await getBooking(Number(bookingId));
+  const booking = await getBooking(Number(bookingId));
 
   return {
-    title: `Edit Booking: ${id}`,
+    title: booking ? `Edit Booking: ${booking.id}` : 'Edit Booking',
   };
 }
 
 export default async function Page({ params }: BookingIdParams) {
+  await connection();
+
   const { bookingId } = await params;
   const booking = await getBooking(Number(bookingId));
-  const { cabinId } = booking;
-  const { maxCapacity } = await getCabin(Number(cabinId));
 
   if (!booking) {
     return (
@@ -31,14 +33,21 @@ export default async function Page({ params }: BookingIdParams) {
     );
   }
 
-  const { numGuests, observations } = booking;
-  // CHANGE
+  const { cabinId, numGuests, observations } = booking;
+  const cabin = await getCabin(Number(cabinId));
+  const maxCapacity = cabin?.maxCapacity ?? 1;
 
   return (
     <div>
       <h2 className="font-semibold text-2xl text-accent-400 mb-7">Edit Reservation #{bookingId}</h2>
 
-      <form className="bg-primary-900 py-8 px-12 text-lg flex gap-6 flex-col">
+      <form
+        key={`${booking.id}-${numGuests}-${observations ?? ''}`}
+        action={updateBooking}
+        className="bg-primary-900 py-8 px-12 text-lg flex gap-6 flex-col"
+      >
+        <input type="hidden" value={bookingId} name="bookingId" />
+
         <div className="space-y-2">
           <label htmlFor="numGuests">How many guests?</label>
           <select
@@ -48,9 +57,7 @@ export default async function Page({ params }: BookingIdParams) {
             required
             defaultValue={numGuests}
           >
-            <option value="" key="">
-              Select number of guests...
-            </option>
+            <option value="">Select number of guests...</option>
             {Array.from({ length: maxCapacity }, (_, i) => i + 1).map((x) => (
               <option value={x} key={x}>
                 {x} {x === 1 ? 'guest' : 'guests'}
@@ -63,15 +70,14 @@ export default async function Page({ params }: BookingIdParams) {
           <label htmlFor="observations">Anything we should know about your stay?</label>
           <textarea
             name="observations"
+            id="observations"
             className="px-5 py-3 bg-primary-200 text-primary-800 w-full shadow-sm rounded-sm"
-            defaultValue={observations}
+            defaultValue={observations ?? ''}
           />
         </div>
 
         <div className="flex justify-end items-center gap-6">
-          <button className="bg-accent-500 px-8 py-4 text-primary-800 font-semibold hover:bg-accent-600 transition-all disabled:cursor-not-allowed disabled:bg-gray-500 disabled:text-gray-300">
-            Update reservation
-          </button>
+          <SubmitButton>Update Reservation</SubmitButton>
         </div>
       </form>
     </div>

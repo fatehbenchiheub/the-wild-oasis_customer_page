@@ -1,6 +1,5 @@
 'use client';
 
-import { ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 
 type SubmitButtonProp = {
