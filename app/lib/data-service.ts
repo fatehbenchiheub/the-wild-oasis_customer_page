@@ -37,6 +37,7 @@ export interface Booking {
   guestId: number;
   cabinId: number;
   status?: string;
+  observations?: string;
 }
 
 export interface BookingWithCabin extends Booking {
