@@ -1,11 +1,10 @@
 'use client';
 
-import { differenceInDays, isPast, isWithinInterval } from 'date-fns';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 import { useReservation } from './ReservationContext';
 import type { Cabin } from './Reservation';
-import { isSameDay } from 'date-fns/fp';
+import { differenceInDays, isPast, isSameDay, isWithinInterval } from 'date-fns';
 
 interface Settings {
   id: number;

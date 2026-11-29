@@ -3,7 +3,7 @@
 import { useOptimistic } from 'react';
 import { BookingWithCabin } from '../lib/data-service';
 import ReservationCard from './ReservationCard';
-import { deleteReservation } from '../lib/actions';
+import { deleteBooking } from '../lib/actions';
 
 interface Booking {
   bookings: BookingWithCabin[];
@@ -19,7 +19,7 @@ function ReservationList({ bookings }: Booking) {
 
   async function handleDelete(bookingId: number) {
     optimisticDelete(bookingId);
-    await deleteReservation(bookingId);
+    await deleteBooking(bookingId);
   }
   return (
     <ul className="space-y-6">
