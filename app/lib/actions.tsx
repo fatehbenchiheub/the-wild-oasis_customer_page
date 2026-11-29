@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import supabase from './supabase';
 import { getBookings } from './data-service';
 import { redirect } from 'next/navigation';
+import { BookingData } from '../components/ReservationForm';
 
 export async function updateGuest(formData: FormData) {
   // 1. Authenticate the user
@@ -52,7 +53,41 @@ export async function updateGuest(formData: FormData) {
   revalidatePath('/account/profile');
 }
 
-export async function deleteReservation(bookingId: number) {
+export async function createBooking(bookingData: BookingData, formData: FormData) {
+  /* const rawData = Object.fromEntries(formData.entries());
+  console.log(rawData, bookingData); */
+  const session = await auth();
+  if (!session) throw new Error('You MUST be logged in');
+
+  const newBooking = {
+    ...bookingData,
+    guestId: session?.user?.guestId,
+    numGuests: Number(formData.get('numGuests')),
+    observations: formData.get('observations')?.slice(0, 1000),
+    extrasPrice: 0,
+    totalPrice: bookingData.cabinPrice,
+    isPaid: false,
+    hasBreakfast: false,
+    status: 'unconfirmed',
+  };
+
+  console.log(newBooking);
+
+  const { error } = await supabase.from('bookings').insert([newBooking]);
+
+  if (error) {
+    console.error(error);
+    throw new Error('Booking could not be created');
+  }
+
+  //revalidatePath('/account/cabins/[cabinId]', 'page');
+  revalidatePath(`/account/cabins/${bookingData.cabinId}`, 'page');
+  revalidatePath('/account/cabins');
+
+  redirect('/cabins/thankyou');
+}
+
+export async function deleteBooking(bookingId: number) {
   //await new Promise((res) => setTimeout(res, 2000));
   const session = await auth();
   if (!session) throw new Error('You MUST be logged in');
