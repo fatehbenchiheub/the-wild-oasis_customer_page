@@ -5,34 +5,30 @@ import Spinner from '../components/Spinner';
 import Filter from '../components/Filter';
 import ReservationReminder from '../components/ReservationReminder';
 
-//export const revalidate = 0;
-
 export const metadata: Metadata = {
   title: 'Cabins',
 };
 
 type CabinsParams = {
   searchParams: Promise<{
-    capacity: string;
+    capacity?: string | string[];
   }>;
 };
 
-// Define the shape of a cabin (later move to a shared types file, e.g. @/types/cabin.ts)
-/* export interface Cabin {
-  // id: string | number;
-  // Add fields as you connect data, e.g.:
-  // name: string;
-  // maxCapacity: number;
-  // regularPrice: number;
-  // discount: number;
-  // image: string;
-} */
-
-export default async function Page({ searchParams }: CabinsParams) {
+async function CabinsContent({ searchParams }: CabinsParams) {
   const { capacity } = await searchParams;
+  const rawCapacity = Array.isArray(capacity) ? capacity[0] : capacity;
+  const filter = rawCapacity ?? 'all';
 
-  const filter = capacity ?? 'all';
+  return (
+    <Suspense fallback={<Spinner />} key={filter}>
+      <CabinList filter={filter} />
+      <ReservationReminder />
+    </Suspense>
+  );
+}
 
+export default function Page({ searchParams }: CabinsParams) {
   return (
     <div>
       <h1 className="text-4xl mb-5 text-accent-400 font-medium">Our Luxury Cabins</h1>
@@ -44,11 +40,12 @@ export default async function Page({ searchParams }: CabinsParams) {
         paradise.
       </p>
       <div className="flex justify-end mb-8">
-        <Filter />
+        <Suspense fallback={<div className="h-10" />}>
+          <Filter />
+        </Suspense>
       </div>
-      <Suspense fallback={<Spinner />} key={filter}>
-        <CabinList filter={filter} />
-        <ReservationReminder />
+      <Suspense fallback={<Spinner />}>
+        <CabinsContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

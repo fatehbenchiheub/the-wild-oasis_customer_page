@@ -1,6 +1,7 @@
 'use client';
 
 import { User } from 'next-auth';
+import Image from 'next/image';
 import { useReservation } from './ReservationContext';
 import { differenceInDays } from 'date-fns';
 import { createBooking } from '../lib/actions';
@@ -35,12 +36,11 @@ function ReservationForm({ cabin, user }: ReservationFormProps) {
   const startDate = range?.from;
   const endDate = range?.to;
 
-  let numNights;
-  if (endDate && startDate) numNights = differenceInDays(endDate, startDate);
+  const numNights = startDate && endDate ? differenceInDays(endDate, startDate) : 0;
 
-  const cabinPrice = numNights! * (regularPrice - discount);
+  const cabinPrice = numNights * (regularPrice - discount);
 
-  const bookingData = {
+  const bookingData: BookingData = {
     startDate,
     endDate,
     numNights,
@@ -55,20 +55,24 @@ function ReservationForm({ cabin, user }: ReservationFormProps) {
       <div className="bg-primary-800 text-primary-300 px-16 py-2 flex justify-between items-center">
         <p>Logged in as</p>
         <div className="flex gap-4 items-center">
-          <img
-            referrerPolicy="no-referrer"
-            className="h-8 rounded-full"
-            src={user.image}
-            alt={user.name}
-          />
-          <p>{user.name}</p>
+          {user.image && (
+            <Image
+              referrerPolicy="no-referrer"
+              className="h-8 w-8 rounded-full object-cover"
+              src={user.image}
+              alt={user.name ?? 'User avatar'}
+              width={32}
+              height={32}
+            />
+          )}
+          <p>{user.name ?? user.email ?? 'Guest'}</p>
         </div>
       </div>
 
       <form
-        // action={createBookingWithData}
-        action={async (FormData) => {
-          await createBookingWithData(FormData);
+        action={async (formData) => {
+          if (!startDate || !endDate || numNights <= 0) return;
+          await createBookingWithData(formData);
           resetRange();
         }}
         className="bg-primary-900 py-10 px-10 text-lg flex gap-5 flex-col flex-1"
@@ -103,7 +107,7 @@ function ReservationForm({ cabin, user }: ReservationFormProps) {
         </div>
 
         <div className="flex justify-end items-center gap-6">
-          {!(startDate && endDate) ? (
+          {!(startDate && endDate && numNights > 0) ? (
             <p className="text-primary-300 text-base whitespace-nowrap">Start by selecting dates</p>
           ) : (
             <SubmitButton pendingLabel="Reserving...">Reserve now</SubmitButton>

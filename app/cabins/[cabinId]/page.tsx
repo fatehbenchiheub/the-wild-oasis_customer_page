@@ -13,11 +13,10 @@ type CabinIdParams = {
 
 export async function generateMetadata({ params }: CabinIdParams): Promise<Metadata> {
   const { cabinId } = await params;
-
-  const { name } = await getCabin(Number(cabinId));
+  const cabin = await getCabin(Number(cabinId));
 
   return {
-    title: `Cabin ${name}`,
+    title: cabin ? `Cabin ${cabin.name}` : 'Cabin not found',
   };
 }
 
@@ -29,7 +28,7 @@ export async function generateStaticParams() {
   return ids;
 }
 
-export default async function Page({ params }: CabinIdParams) {
+async function CabinPageContent({ params }: CabinIdParams) {
   const { cabinId } = await params;
   const cabin = await getCabin(Number(cabinId));
 
@@ -56,5 +55,13 @@ export default async function Page({ params }: CabinIdParams) {
         </Suspense>
       </div>
     </section>
+  );
+}
+
+export default function Page({ params }: CabinIdParams) {
+  return (
+    <Suspense fallback={<Spinner />}>
+      <CabinPageContent params={params} />
+    </Suspense>
   );
 }

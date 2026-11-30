@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 type ErrorProps = {
@@ -11,6 +11,10 @@ type ErrorProps = {
 export default function Error({ error, reset }: ErrorProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
 
   function handleRetry() {
     startTransition(() => {

@@ -1,8 +1,12 @@
+import Spinner from '@/app/components/Spinner';
 import SubmitButton from '@/app/components/SubmitButton';
 import { updateBooking } from '@/app/lib/actions';
+import { auth } from '@/app/lib/auth';
 import { getBooking, getCabin } from '@/app/lib/data-service';
 import { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
+import { Suspense } from 'react';
 
 type BookingIdParams = {
   params: Promise<{
@@ -19,13 +23,16 @@ export async function generateMetadata({ params }: BookingIdParams): Promise<Met
   };
 }
 
-export default async function Page({ params }: BookingIdParams) {
+async function EditReservationContent({ params }: BookingIdParams) {
   await connection();
+
+  const session = await auth();
+  if (!session?.user?.guestId) redirect('/login');
 
   const { bookingId } = await params;
   const booking = await getBooking(Number(bookingId));
 
-  if (!booking) {
+  if (!booking || booking.guestId !== Number(session.user.guestId)) {
     return (
       <div className="max-w-4xl mx-auto my-20 px-6 text-center">
         <p className="text-xl text-primary-300">Booking not found.</p>
@@ -77,9 +84,17 @@ export default async function Page({ params }: BookingIdParams) {
         </div>
 
         <div className="flex justify-end items-center gap-6">
-          <SubmitButton>Update Reservation</SubmitButton>
+          <SubmitButton pendingLabel="Updating...">Update Reservation</SubmitButton>
         </div>
       </form>
     </div>
+  );
+}
+
+export default function Page({ params }: BookingIdParams) {
+  return (
+    <Suspense fallback={<Spinner />}>
+      <EditReservationContent params={params} />
+    </Suspense>
   );
 }

@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    root: import.meta.dirname,
     rules: {
       '*.css': {
         loaders: ['@tailwindcss/turbopack'],
@@ -17,6 +18,10 @@ const nextConfig: NextConfig = {
   },
 
   images: {
+    dangerouslyAllowSVG: true,
+    contentDispositionType: 'attachment',
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    qualities: [75, 80],
     remotePatterns: [
       {
         protocol: 'https',
@@ -24,9 +29,26 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/storage/v1/object/public/cabin-images/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'flagcdn.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'authjs.dev',
+        port: '',
+        pathname: '/img/providers/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.googleusercontent.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
-  //output: 'export',
 };
 
 export default nextConfig;

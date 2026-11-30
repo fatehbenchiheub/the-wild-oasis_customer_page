@@ -1,21 +1,21 @@
 'use server';
 
+import { differenceInDays } from 'date-fns';
 import { auth, signIn, signOut } from './auth';
-// import { updateGuest as updateGuestDb } from '@/app/lib/data-service'; // Import your DB function
 import { revalidatePath } from 'next/cache';
 import supabase from './supabase';
-import { getBookings } from './data-service';
+import { getBookings, getCabinPrice } from './data-service';
 import { redirect } from 'next/navigation';
 import { BookingData } from '../components/ReservationForm';
 
 export async function updateGuest(formData: FormData) {
   // 1. Authenticate the user
   const session = await auth();
-  if (!session) throw new Error('You MUST be logged in');
+  if (!session?.user?.guestId) throw new Error('You MUST be logged in');
 
   // 2. Get the data directly from formData and cast it as a string
-  const nationalID = formData.get('nationalID') as string;
-  const nationalityData = formData.get('nationality') as string;
+  const nationalID = String(formData.get('nationalID') ?? '');
+  const nationalityData = String(formData.get('nationality') ?? '');
 
   // 3. Safety check: Ensure the user actually selected a country
   if (!nationalityData || !nationalityData.includes('%')) {
@@ -34,15 +34,11 @@ export async function updateGuest(formData: FormData) {
     nationalID,
   };
 
-  // 6. Call your data-service to update Supabase
-
-  //await updateGuestDb(Number(session.user.guestId), updateData);
-  const { data, error } = await supabase
+  // 6. Update guest in Supabase
+  const { error } = await supabase
     .from('guests')
     .update(updateData)
-    .eq('id', Number(session.user.guestId))
-    .select()
-    .single();
+    .eq('id', Number(session.user.guestId));
 
   if (error) {
     console.error(error);
@@ -54,24 +50,41 @@ export async function updateGuest(formData: FormData) {
 }
 
 export async function createBooking(bookingData: BookingData, formData: FormData) {
-  /* const rawData = Object.fromEntries(formData.entries());
-  console.log(rawData, bookingData); */
   const session = await auth();
-  if (!session) throw new Error('You MUST be logged in');
+  if (!session?.user?.guestId) throw new Error('You MUST be logged in');
+
+  if (!bookingData.startDate || !bookingData.endDate) {
+    throw new Error('Please select valid reservation dates');
+  }
+
+  const startDate = new Date(bookingData.startDate);
+  const endDate = new Date(bookingData.endDate);
+  const numNights = differenceInDays(endDate, startDate);
+
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || numNights <= 0) {
+    throw new Error('Please select valid reservation dates');
+  }
+
+  const cabinPriceData = await getCabinPrice(bookingData.cabinId);
+  if (!cabinPriceData) throw new Error('Cabin not found');
+
+  const cabinPrice = numNights * (cabinPriceData.regularPrice - cabinPriceData.discount);
 
   const newBooking = {
-    ...bookingData,
-    guestId: session?.user?.guestId,
+    cabinId: bookingData.cabinId,
+    startDate,
+    endDate,
+    numNights,
+    cabinPrice,
+    guestId: Number(session.user.guestId),
     numGuests: Number(formData.get('numGuests')),
-    observations: formData.get('observations')?.slice(0, 1000),
+    observations: String(formData.get('observations') ?? '').slice(0, 1000),
     extrasPrice: 0,
-    totalPrice: bookingData.cabinPrice,
+    totalPrice: cabinPrice,
     isPaid: false,
     hasBreakfast: false,
     status: 'unconfirmed',
   };
-
-  console.log(newBooking);
 
   const { error } = await supabase.from('bookings').insert([newBooking]);
 
@@ -80,19 +93,18 @@ export async function createBooking(bookingData: BookingData, formData: FormData
     throw new Error('Booking could not be created');
   }
 
-  //revalidatePath('/account/cabins/[cabinId]', 'page');
-  revalidatePath(`/account/cabins/${bookingData.cabinId}`, 'page');
-  revalidatePath('/account/cabins');
+  revalidatePath(`/cabins/${bookingData.cabinId}`, 'page');
+  revalidatePath('/cabins');
+  revalidatePath('/account/reservations');
 
   redirect('/cabins/thankyou');
 }
 
 export async function deleteBooking(bookingId: number) {
-  //await new Promise((res) => setTimeout(res, 2000));
   const session = await auth();
-  if (!session) throw new Error('You MUST be logged in');
+  if (!session?.user?.guestId) throw new Error('You MUST be logged in');
 
-  const guestBookings = await getBookings(Number(session?.user?.guestId));
+  const guestBookings = await getBookings(Number(session.user.guestId));
   const guestBookingIds = guestBookings.map((booking) => booking.id);
 
   if (!guestBookingIds.includes(bookingId))
@@ -109,14 +121,10 @@ export async function deleteBooking(bookingId: number) {
 }
 
 export async function updateBooking(formData: FormData) {
-  // 1. Convert FormData entries into a plain JS object
-  // const rawData = Object.fromEntries(formData.entries());
-  // console.log(rawData);
-
   const session = await auth();
-  if (!session) throw new Error('You MUST be logged in');
+  if (!session?.user?.guestId) throw new Error('You MUST be logged in');
 
-  const guestBookings = await getBookings(Number(session?.user?.guestId));
+  const guestBookings = await getBookings(Number(session.user.guestId));
   const guestBookingIds = guestBookings.map((booking) => booking.id);
 
   const bookingId = Number(formData.get('bookingId'));
@@ -126,7 +134,7 @@ export async function updateBooking(formData: FormData) {
 
   const updateData = {
     numGuests: Number(formData.get('numGuests')),
-    observations: formData.get('observations')?.slice(0, 1000),
+    observations: String(formData.get('observations') ?? '').slice(0, 1000),
   };
   const { error } = await supabase
     .from('bookings')

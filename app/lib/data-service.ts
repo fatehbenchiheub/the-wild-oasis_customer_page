@@ -1,4 +1,5 @@
 import { eachDayOfInterval } from 'date-fns';
+import { cacheLife } from 'next/cache';
 import supabase from './supabase'; // Adjust path to match your project
 
 // Domain models (move these to a shared types file later, e.g. @/types/wildOasis.ts)
@@ -63,17 +64,25 @@ export type NewBooking = Omit<Booking, 'id' | 'created_at'>;
 /////////////
 // GET
 
-export async function getCabin(id: number): Promise<Cabin> {
+export async function getCabin(id: number): Promise<Cabin | null> {
+  'use cache';
+  cacheLife('minutes');
+
+  if (Number.isNaN(id)) return null;
+
   const { data, error } = await supabase.from('cabins').select('*').eq('id', id).single();
 
   if (error) {
     console.error(error);
+    return null;
   }
 
   return data as Cabin;
 }
 
 export async function getCabinPrice(id: number): Promise<CabinPrice | null> {
+  if (Number.isNaN(id)) return null;
+
   const { data, error } = await supabase
     .from('cabins')
     .select('regularPrice, discount')
@@ -89,6 +98,9 @@ export async function getCabinPrice(id: number): Promise<CabinPrice | null> {
 }
 
 export const getCabins = async function (): Promise<Cabin[]> {
+  'use cache';
+  cacheLife('minutes');
+
   const { data, error } = await supabase
     .from('cabins')
     .select('id, name, maxCapacity, regularPrice, discount, image')
@@ -104,6 +116,8 @@ export const getCabins = async function (): Promise<Cabin[]> {
 
 // Guests are uniquely identified by their email address
 export async function getGuest(email: string | null | undefined): Promise<Guest | null> {
+  if (!email) return null;
+
   const { data, error } = await supabase.from('guests').select('*').eq('email', email).single();
 
   // No error here! We handle the possibility of no guest in the sign in callback
@@ -114,12 +128,14 @@ export async function getGuest(email: string | null | undefined): Promise<Guest 
   return data as Guest;
 }
 
-export async function getBooking(id: number): Promise<Booking> {
+export async function getBooking(id: number): Promise<Booking | null> {
+  if (Number.isNaN(id)) return null;
+
   const { data, error } = await supabase.from('bookings').select('*').eq('id', id).single();
 
   if (error) {
     console.error(error);
-    throw new Error('Booking could not get loaded');
+    return null;
   }
 
   return data as Booking;

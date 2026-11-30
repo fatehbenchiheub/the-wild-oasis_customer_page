@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import SideNavigation from '@/app/components/SideNavigation';
 
 interface LayoutProps {
@@ -8,7 +8,9 @@ interface LayoutProps {
 export default function Layout({ children }: LayoutProps) {
   return (
     <div className="grid grid-cols-[16rem_1fr] h-full gap-12">
-      <SideNavigation />
+      <Suspense fallback={<nav className="border-r border-primary-900" />}>
+        <SideNavigation />
+      </Suspense>
       <div className="py-1">{children}</div>
     </div>
   );
